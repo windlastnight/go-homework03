@@ -22,6 +22,16 @@ func TestPostHook(t *testing.T) {
 		t.Fatalf("seed data: %v", err)
 	}
 
+	var result User
+	if err := db.Preload("Posts").
+		Preload("Posts.Comments").Where("username = ?", "Alice").Find(&result).Error; err != nil {
+		t.Fatalf("preload query: %v", err)
+	}
+
+	if len(result.Posts) != result.PostNum {
+		t.Fatalf("expected %d posts, got %d", result.PostNum, len(result.Posts))
+	}
+
 }
 
 func TestCommentDeleteHook(t *testing.T) {

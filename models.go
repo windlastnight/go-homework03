@@ -11,7 +11,7 @@ type User struct {
 	Username string `gorm:"size:64;uniqueIndex;not null"`
 	Email    string `gorm:"size:128;uniqueIndex;not null"`
 	Posts    []Post
-	PostNum  uint `gorm:"default:0"`
+	PostNum  int `gorm:"default:0"`
 }
 
 func (User) TableName() string {
@@ -32,19 +32,11 @@ func (Post) TableName() string {
 }
 
 func (p *Post) AfterCreate(tx *gorm.DB) error {
-	fmt.Println("do after create hook")
-	// 查询文章数量
-	var count int64
-	if err := tx.Model(&Post{}).Where("user_id = ?", p.UserID).
-		Count(&count).Error; err != nil {
-		fmt.Printf("query fail： %v", err)
-		return nil
-	}
 	//更新文章数量
 	if err := tx.Model(&User{}).Where("id= ?", p.UserID).
-		Updates(map[string]any{"post_num": count}).Error; err != nil {
+		Update("post_num", gorm.Expr("post_num + 1")).Error; err != nil {
 		fmt.Printf("update fail： %v", err)
-		return nil
+		return err
 	}
 	return nil
 }
@@ -60,13 +52,17 @@ func (Comment) TableName() string {
 }
 
 func (c *Comment) AfterDelete(tx *gorm.DB) error {
-	fmt.Printf("删除的评论信息， %v", c)
+	if c.PostID == 0 {
+		if err := tx.Unscoped().Where("id = ?", c.ID).First(c).Error; err != nil {
+			return err
+		}
+	}
 	var count int64
 	//先查询文章数量
 	if err := tx.Model(&Comment{}).Where("post_id = ?", c.PostID).
 		Count(&count).Error; err != nil {
 		fmt.Printf("query fail： %v", err)
-		return nil
+		return err
 	}
 	//更新评论状态
 	if count == 0 {

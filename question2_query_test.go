@@ -44,6 +44,10 @@ func TestMostCommentPost(t *testing.T) {
 		t.Fatalf(" query: %v", err)
 	}
 
+	if len(result) == 0 {
+		t.Fatalf("expected at least 1 post, got %d", len(result))
+	}
+
 	var postByID Post
 	if err := db.First(&postByID, result[0].PostID).Error; err != nil {
 		t.Fatalf("query post by id:%v", err)
